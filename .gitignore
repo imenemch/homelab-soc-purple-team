@@ -1,0 +1,7 @@
+*credentials*
+*.txt
+*.key
+*.pem
+*.vma.zst
+*.bak*
+.DS_Store
