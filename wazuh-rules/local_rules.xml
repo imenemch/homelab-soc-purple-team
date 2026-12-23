@@ -47,3 +47,34 @@
     <group>kerberoasting,credential_access,pci_dss_10.2.4,nist_800_53_AC.7,tsc_CC6.1,</group>
   </rule>
 </group>
+
+<!-- Lab SOC : Password Spraying (4625, meme IP source, comptes differents) - ajoute le 2026-12-23 -->
+<group name="windows,windows_security,authentication_failures,">
+  <rule id="100625" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <different_field>win.eventdata.targetUserName</different_field>
+    <description>Possible Password Spraying / Brute Force: multiple failed logons (4625) for different accounts from $(win.eventdata.ipAddress)</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>password_spraying,credential_access,pci_dss_10.2.4,pci_dss_11.4,nist_800_53_AC.7,nist_800_53_SI.4,tsc_CC6.1,</group>
+  </rule>
+</group>
+
+<!-- Lab SOC : AS-REP Roasting (4768, RC4 0x17, sans pre-authentification) - ajoute le 2026-12-23 -->
+<group name="windows,windows_security,asrep_roasting,">
+  <rule id="100768" level="10">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4768$</field>
+    <field name="win.eventdata.ticketEncryptionType">^0x17$</field>
+    <field name="win.eventdata.preAuthType">^0$</field>
+    <description>Possible AS-REP Roasting: TGT without pre-authentication, RC4 (0x17), for $(win.eventdata.targetUserName) from $(win.eventdata.ipAddress)</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1558.004</id>
+    </mitre>
+    <group>asrep_roasting,credential_access,pci_dss_10.2.4,nist_800_53_AC.7,tsc_CC6.1,</group>
+  </rule>
+</group>
