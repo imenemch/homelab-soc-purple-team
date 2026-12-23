@@ -1,26 +1,33 @@
 # Homelab SOC / Purple Team — Proxmox, Active Directory & Wazuh
 
-Laboratoire isolé de **détection d'intrusions** et de **simulation d'attaques** (Purple Team) conçu pour pratiquer l'ingénierie de détection, l'analyse de journaux Windows et le durcissement Active Directory.
+Portfolio technique documentant la mise en place d'un laboratoire **Active Directory** supervisé par **Wazuh 4.14**, la simulation d'attaques **MITRE ATT&CK**, le développement de règles de détection personnalisées et les remédiations associées.
 
-## Architecture
-- **Hyperviseur** : Proxmox VE isolé derrière un routeur dédié (aucun port exposé sur Internet, accès distant via Tailscale Subnet Router).
-- **SIEM / XDR** : Wazuh 4.14 (Manager, Indexer, Dashboard all-in-one) sous Ubuntu Server 24.04.
-- **Contrôleur de domaine** : Windows Server 2022 (`lab.local`), stratégie d'audit avancée par GPO, **Sysmon** (config SwiftOnSecurity), agent Wazuh actif.
-- **Optimisation** : Filtrage du bruit à la source (Event ID `4673` exclu côté agent pour préserver l'indexer).
+## Architecture du lab
 
-## Règles de détection personnalisées (`wazuh-rules/local_rules.xml`)
+| Composant | Rôle | Détails |
+| :--- | :--- | :--- |
+| **Proxmox VE** | Hyperviseur | `192.168.8.10` |
+| **`dc-ad01`** | Contrôleur de domaine Active Directory (`lab.local`) | `192.168.8.30` — Windows Server 2022 Standard Evaluation, agent Wazuh `v4.14.11`, Sysmon, QEMU Guest Agent |
+| **`wazuh-siem`** | Manager SIEM + Indexer + Dashboard | `192.168.8.20` — Wazuh 4.14 (8 462 règles actives), rétention ISM 30 jours |
 
-| Règle | Niveau | Événement Windows | MITRE ATT&CK | Objectif |
-| :--- | :---: | :--- | :--- | :--- |
-| **`100769`** | **10** | `4769` (TGS RC4 `0x17`) | `T1558.003` (Kerberoasting) | Détecte les demandes de tickets Kerberos RC4 hors comptes machines (`$`) et `krbtgt` |
-| **`100724`** | **8** | `4724` (Password Reset) | `T1098` (Account Manipulation) | Trace les réinitialisations de mots de passe AD (absentes des règles Wazuh par défaut) |
+## Scénarios Purple Team validés
 
-## Scénarios documentés
-- **[Détection et remédiation du Kerberoasting (`T1558.003`)](scenarios/kerberoasting.md)** : simulation `klist get`, création de la règle `100769` rattachée à `if_sid 60106`, validation en conditions réelles puis remédiation **AES-256 (`0x12`)**.
+Toutes les règles personnalisées sont définies dans [`wazuh-rules/local_rules.xml`](wazuh-rules/local_rules.xml).
 
-## Preuves visuelles
-### Alerte `100769` — Kerberoasting détecté dans Threat Hunting
-![Alerte Wazuh 100769](screenshots/alert-100769.png)
+| ID Règle | Scénario | Technique MITRE ATT&CK | Logique de détection | Write-up |
+| :---: | :--- | :--- | :--- | :--- |
+| **`100769`** | Kerberoasting | `T1558.003` | Event ID `4769` avec chiffrement RC4 (`0x17`) | [kerberoasting.md](scenarios/kerberoasting.md) |
+| **`100625`** | Password Spraying | `T1110.003` | 5 échecs `4625` (`60122`) en 120 s sur des comptes différents depuis la même IP | [password-spraying.md](scenarios/password-spraying.md) |
+| **`100768`** | AS-REP Roasting | `T1558.004` | Event ID `4768` réussi avec `preAuthType=0` et RC4 (`0x17`) | [asrep-roasting.md](scenarios/asrep-roasting.md) |
 
-### Détail de la règle personnalisée `100769` (MITRE / PCI DSS / NIST)
-![Détail règle 100769](screenshots/rule-100769-details.jpg)
+## Structure du dépôt
+
+- `scenarios/` : write-ups détaillés (contexte, attaque, détection, remédiation)
+- `wazuh-rules/` : règles personnalisées Wazuh (`local_rules.xml`)
+- `screenshots/` : preuves visuelles des alertes (`100769`, `100625`, `100768`)
+
+## Prochaines étapes
+
+- Mises à jour Windows Server & QEMU Guest Agent sur `dc-ad01` (réduction des vulnérabilités)
+- Durcissement Active Directory par GPO (amélioration du score CIS Benchmark v2.0.0, baseline actuelle : 25 %)
+- Ajout de notifications temps réel sur les alertes de niveau 10+
