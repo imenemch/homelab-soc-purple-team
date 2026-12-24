@@ -133,3 +133,7 @@ Une alerte `100790`/`100791`/`100792` doit être traitée comme un **incident à
 
 ---
 *Voir aussi : [Kerberoasting](kerberoasting.md) · [AS-REP Roasting](asrep-roasting.md) · [Durcissement `dc-ad01`](hardening-dc-ad01.md) · [Runbook de segmentation VLAN](../architecture/runbook-vlan-lab.md)*
+
+## Preuve visuelle
+
+![Alerte Honeytoken 100790](../screenshots/honeytoken-100790-alert.png)
