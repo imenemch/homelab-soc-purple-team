@@ -78,3 +78,40 @@
     <group>asrep_roasting,credential_access,pci_dss_10.2.4,nist_800_53_AC.7,tsc_CC6.1,</group>
   </rule>
 </group>
+
+<!-- Lab SOC : HONEYTOKENS (comptes leurres svc_backup_sql / adm.backup) - ajoute le 2026-12-24 -->
+<group name="windows,windows_security,honeytoken,">
+
+  <!-- Kerberoasting RC4 du compte leurre : escalade de 100769 (niveau 10) vers 13 -->
+  <rule id="100790" level="13">
+    <if_sid>100769</if_sid>
+    <field name="win.eventdata.serviceName" type="pcre2">(?i)^svc_backup_sql$</field>
+    <description>HONEYTOKEN: Kerberoasting (RC4) du compte leurre $(win.eventdata.serviceName) par $(win.eventdata.targetUserName) depuis $(win.eventdata.ipAddress)</description>
+    <options>no_full_log</options>
+    <mitre><id>T1558.003</id></mitre>
+    <group>honeytoken,kerberoasting,credential_access,</group>
+  </rule>
+
+  <!-- Demande de ticket de service (4769) non-RC4 pour le compte leurre -->
+  <rule id="100791" level="13">
+    <if_sid>60106</if_sid>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.serviceName" type="pcre2">(?i)^svc_backup_sql$</field>
+    <field name="win.eventdata.ticketEncryptionType" negate="yes">^0x17$</field>
+    <description>HONEYTOKEN: demande de ticket de service (4769) pour le compte leurre $(win.eventdata.serviceName) par $(win.eventdata.targetUserName) depuis $(win.eventdata.ipAddress)</description>
+    <options>no_full_log</options>
+    <mitre><id>T1558.003</id></mitre>
+    <group>honeytoken,kerberoasting,credential_access,</group>
+  </rule>
+
+  <!-- Tentative de connexion echouee (4625) sur un compte leurre -->
+  <rule id="100792" level="13">
+    <if_sid>60122</if_sid>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)^(svc_backup_sql|adm\.backup)$</field>
+    <description>HONEYTOKEN: tentative de connexion echouee (4625) sur le compte leurre $(win.eventdata.targetUserName) depuis $(win.eventdata.ipAddress)</description>
+    <options>no_full_log</options>
+    <mitre><id>T1078</id></mitre>
+    <group>honeytoken,authentication_failed,</group>
+  </rule>
+
+</group>
